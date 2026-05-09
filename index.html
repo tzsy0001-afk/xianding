@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>拾迹造游 · 沉浸式剧本游</title>
+<script type="text/javascript">
+  window._AMapSecurityConfig = { securityJsCode: '22a0ec5451865c11c5856c7ba093c383' }
+</script>
+<script type="text/javascript" src="https://webapi.amap.com/maps?v=2.0&key=8cbe3a50d97c772114eaf1c987971bfc&plugin=AMap.Walking,AMap.ToolBar,AMap.Geolocation"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- 核心优化：引入二维码生成库 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Nunito', "Microsoft YaHei", sans-serif; background: #F7F5F0; color: #3C3633; overflow-x: hidden; }
+  .screen { display: none; min-height: 100vh; width: 100%; max-width: 480px; margin: 0 auto; background: #F7F5F0; position: relative; }
+  .active { display: block; }
+  .glass-card { background: rgba(253, 252, 250, 0.9); backdrop-filter: blur(10px); border: 1px solid rgba(224, 108, 97, 0.1); }
+  .btn-primary { background: #E06C61; color: white; transition: all 0.2s; box-shadow: 0 4px 12px rgba(224, 108, 97, 0.3); }
+  .btn-primary:active { transform: scale(0.96); opacity: 0.9; }
+  .text-ink { color: #3C3633; }
+  .text-ink-muted { color: #8C857B; }
+  @keyframes typing { from { width: 0 } to { width: 100% } }
+  .typewriter { overflow: hidden; white-space: pre-wrap; margin: 0 auto; animation: typing 3s steps(40, end); }
+</style>
+</head>
+<input type="file" id="camera-input" accept="image/*" capture="camera" style="display: none;">
+<body>
+
+<!-- 1. 登录页 (含自适应二维码) -->
+<section id="s-login" class="screen active flex flex-col items-center justify-center p-8">
+  <div class="w-full max-w-sm text-center space-y-8">
+    <div class="space-y-2">
+      <h1 class="text-4xl font-extrabold text-primary" style="color:#E06C61">拾迹造游</h1>
+      <p class="text-ink-muted tracking-widest text-sm">AI内容生成 · 沉浸式互动</p>
+    </div>
+    <div class="glass-card p-6 rounded-3xl space-y-4 shadow-xl">
+      <input type="text" value="Exhibitor_2026" class="w-full px-5 py-4 rounded-2xl border-2 border-orange-50 bg-white focus:outline-none" readonly>
+      <input type="password" value="******" class="w-full px-5 py-4 rounded-2xl border-2 border-orange-50 bg-white focus:outline-none" readonly>
+      <button onclick="resetGame()" class="w-full btn-primary py-4 rounded-2xl font-bold text-lg">快速进入会场</button>
+    </div>
+    <div class="pt-4 flex flex-col items-center">
+      <!-- 动态二维码容器 -->
+      <div id="qrcode" class="w-24 h-24 p-1 bg-white rounded-lg mb-2 shadow-sm flex items-center justify-center"></div>
+      <p class="text-xs text-ink-muted">会场观众扫码直接参与</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. 主页面 -->
+<section id="s-home" class="screen">
+  <nav class="p-6 flex justify-between items-center">
+    <div class="font-black text-2xl text-primary" style="color:#E06C61">SHIJI</div>
+    <button onclick="showSettings()" class="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center">⚙️</button>
+  </nav>
+  <div class="px-6 space-y-6">
+    <!-- AI造物主限定游览入口 -->
+    <div onclick="startPersonalityGame()" class="relative overflow-hidden rounded-3xl p-6 h-48 flex flex-col justify-end text-white cursor-pointer transition-transform active:scale-95 shadow-lg" style="background: linear-gradient(135deg, #E06C61 0%, #D1584C 100%);">
+      <div class="absolute top-4 right-4 opacity-20 text-6xl font-black">AI</div>
+      <div class="z-10">
+        <span class="px-3 py-1 bg-white/20 rounded-full text-xs font-bold backdrop-blur-md mb-2 inline-block">会场限定</span>
+        <h2 class="text-2xl font-bold">AI造物主限定游览</h2>
+        <p class="text-white/80 text-sm mt-1">人格觉醒 · 形状寻证剧本杀</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="glass-card p-5 rounded-3xl space-y-2 opacity-60">
+        <div class="text-2xl">🗺️</div>
+        <div class="font-bold">剧本漫游</div>
+        <div class="text-xs text-ink-muted">原版功能已锁定</div>
+      </div>
+      <div class="glass-card p-5 rounded-3xl space-y-2 opacity-60">
+        <div class="text-2xl">🧩</div>
+        <div class="font-bold">AR解谜</div>
+        <div class="text-xs text-ink-muted">通过AI入口进入</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. 人格测试模块 -->
+<section id="s-personality-test" class="screen p-6">
+  <div class="mb-8 flex justify-between items-center">
+    <button onclick="showScreen('s-home')" class="text-primary font-bold">← 返回</button>
+    <div class="text-sm font-bold text-ink-muted"><span id="current-q-num">1</span> / 6</div>
+  </div>
+  <div class="space-y-6">
+    <div class="glass-card p-8 rounded-3xl text-center shadow-sm">
+      <p class="text-xs text-primary font-bold mb-2 uppercase tracking-widest">人格觉醒</p>
+      <h3 id="question-text" class="text-xl font-bold text-ink leading-relaxed">加载中...</h3>
+    </div>
+    <div id="options-container" class="space-y-4"></div>
+  </div>
+</section>
+
+<!-- 4. 人格结果页 -->
+<section id="s-personality-result" class="screen p-6 flex flex-col">
+  <div class="flex-grow flex flex-col items-center justify-center text-center space-y-6">
+    <div class="w-32 h-32 rounded-full bg-primary/10 flex items-center justify-center text-6xl shadow-inner mb-4" id="res-icon">👤</div>
+    <div class="space-y-2">
+      <p class="text-primary font-bold tracking-tighter">你的专属人格已解锁</p>
+      <h2 class="text-4xl font-black text-ink" id="res-title">人格名称</h2>
+    </div>
+    <div class="glass-card p-6 rounded-3xl w-full text-left border-l-4 border-primary">
+      <p class="text-sm leading-relaxed text-ink-muted" id="res-desc"></p>
+    </div>
+    <div class="w-full glass-card p-6 rounded-3xl bg-[#FCEBE9]/50 border-dashed border-2 border-primary/30">
+      <h4 class="font-bold text-primary mb-2 flex items-center">⚔️ 当前任务</h4>
+      <p class="text-sm text-ink" id="res-task"></p>
+      <p class="text-[10px] text-primary/60 mt-2">提示：寻找“拾、遇、创、游”文字或特定形状拍摄</p>
+    </div>
+  </div>
+  <button onclick="showScreen('s-capture')" class="btn-primary w-full py-4 rounded-2xl font-bold text-lg mt-6">前往寻证</button>
+</section>
+
+<!-- 5. 拍照寻证模块 -->
+<section id="s-capture" class="screen p-6">
+  <h3 class="text-2xl font-black mb-2">实景寻证</h3>
+  <p class="text-sm text-ink-muted mb-6">在会场寻找指定形状/文字，上传即识别</p>
+  <div class="grid grid-cols-2 gap-4 mb-8" id="photo-grid">
+    <div onclick="mockUpload()" class="aspect-square rounded-3xl border-2 border-dashed border-primary/20 bg-white flex flex-col items-center justify-center space-y-2 cursor-pointer active:bg-orange-50">
+      <div class="text-3xl">📸</div>
+      <span class="text-xs font-bold text-primary">点击拍照上传</span>
+    </div>
+  </div>
+  <div class="space-y-2 mb-8">
+    <div class="flex justify-between text-xs font-bold">
+      <span class="text-ink">寻证进度</span>
+      <span class="text-primary"><span id="upload-count">0</span> / <span id="total-needed">0</span></span>
+    </div>
+    <div class="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
+      <div id="progress-bar" class="h-full bg-primary transition-all duration-500" style="width: 0%"></div>
+    </div>
+  </div>
+  <button id="btn-submit-capture" disabled onclick="generateAIScript()" class="w-full py-4 rounded-2xl font-bold text-lg opacity-30 bg-gray-400 text-white transition-all">提交寻证结果</button>
+</section>
+
+<!-- 6. AI剧本页 -->
+<section id="s-ai-script" class="screen p-6 bg-[#1a1a1a] text-white">
+  <div class="h-full flex flex-col">
+    <div class="pt-12 text-center space-y-2">
+      <div class="text-primary text-xs tracking-widest font-bold">符文解读中</div>
+      <h2 class="text-xl font-bold">AI 专属剧本生成</h2>
+    </div>
+    <div class="flex-grow flex items-center justify-center">
+      <div class="glass-card bg-white/5 border-white/10 p-8 rounded-3xl w-full">
+        <p id="ai-script-content" class="text-lg leading-loose typewriter"></p>
+      </div>
+    </div>
+    <button onclick="showScreen('s-finish')" id="btn-script-next" class="hidden btn-primary w-full py-4 rounded-2xl font-bold text-lg mb-8">查看通关印章</button>
+  </div>
+</section>
+
+<!-- 7. 通关判定页 -->
+<section id="s-finish" class="screen p-6 flex flex-col items-center justify-center">
+  <div class="text-center space-y-6">
+    <div class="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-5xl mx-auto shadow-lg">✓</div>
+    <div class="space-y-2">
+      <h2 class="text-3xl font-black text-ink">寻证完成！</h2>
+      <p class="text-ink-muted">恭喜你解锁了专属City Walk剧本</p>
+    </div>
+    <div class="p-6 bg-white rounded-3xl border-2 border-primary/10 shadow-sm">
+      <p class="text-sm text-ink-muted mb-2">凭此页面前往工作台</p>
+      <div class="font-bold text-primary text-xl tracking-widest">领取通关印章</div>
+    </div>
+    <div class="pt-12 space-y-4">
+      <button onclick="resetGame()" class="w-full px-8 py-3 rounded-xl bg-gray-200 font-bold text-ink-muted">一键重置 (新用户)</button>
+    </div>
+  </div>
+</section>
+
+<div id="settingsModal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-6" style="display:none;">
+    <div class="bg-white rounded-3xl w-full max-w-xs p-6 space-y-4">
+        <h3 class="font-bold text-center">设置</h3>
+        <button onclick="hideSettings()" class="w-full btn-primary py-3 rounded-xl font-bold">关闭</button>
+    </div>
+</div>
+
+<!-- 自动生成二维码脚本 -->
+<script>
+  window.addEventListener('DOMContentLoaded', (event) => {
+    new QRCode(document.getElementById("qrcode"), {
+      text: window.location.href, // 自动获取当前访问地址
+      width: 88,
+      height: 88,
+      colorDark : "#E06C61",
+      colorLight : "#ffffff",
+      correctLevel : QRCode.CorrectLevel.H
+    });
+  });
+</script>
+<script src="js/toc.js"></script>
+</body>
+<script>
+  // 仅保留跳转逻辑，不再重复定义 state
+  function showScreen(id) {
+    console.log("正在尝试跳转到:", id);
+    // 强制清除所有页面的 active 类
+    const screens = document.querySelectorAll('.screen');
+    screens.forEach(s => s.style.display = 'none'); 
+    
+    // 强制显示目标页面
+    const target = document.getElementById(id);
+    if (target) {
+        target.style.display = 'block';
+        target.classList.add('active');
+    } else {
+        console.error("找不到页面模块:", id);
+    }
+  }
+
+  function resetGame() {
+    console.log("执行重置并进入...");
+    // 尝试调用外部定义的 state（如果存在）
+    try {
+        if (typeof state !== 'undefined') {
+            state.uploadedPhotos = [];
+            state.personalityScores = { sharp: 0, romantic: 0, orderly: 0, healing: 0, star: 0 };
+            state.matchedRole = null;
+        }
+    } catch(e) { console.log("等待 state 加载..."); }
+    
+    showScreen('s-home');
+  }
+</script>
+</html>
